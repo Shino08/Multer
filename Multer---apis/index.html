@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Eliminar imágenes de producto</title>
+</head>
+
+<body>
+  <h1>Eliminar imágenes de un producto</h1>
+
+  <label>ID del producto:</label>
+  <input type="number" id="product_id" />
+  <button onclick="cargarImagenes()">Cargar imágenes</button>
+
+  <form id="form-delete" onsubmit="eliminarSeleccionadas(event)">
+    <div id="contenedor-imagenes"></div>
+    <button type="submit">Eliminar seleccionadas</button>
+  </form>
+
+  <script>
+    async function cargarImagenes() {
+      const productId = document.getElementById('product_id').value;
+      if (!productId) return alert('Ingresa un ID válido');
+
+      const res = await fetch(`http://localhost:3000/api/product-img/${productId}`);
+      const data = await res.json();
+
+      const contenedor = document.getElementById('contenedor-imagenes');
+      contenedor.innerHTML = '';
+
+      if (!Array.isArray(data.images)) {
+        contenedor.innerHTML = `<p>${data.message || 'No se encontraron imágenes'}</p>`;
+        return;
+      }
+
+      data.images.forEach(img => {
+        const div = document.createElement('div');
+        div.innerHTML = `
+          <label>
+            <img src="${img.url}" width="100" />
+            <br/>
+            <input type="checkbox" name="imagenes" value="${img.id}" />
+            Nombre: ${img.url}
+          </label>
+        `;
+        contenedor.appendChild(div);
+      });
+    }
+
+async function eliminarSeleccionadas(e) {
+  e.preventDefault();
+
+  const form = document.getElementById('form-delete');
+  const checkboxes = form.querySelectorAll('input[name="imagen_id"]:checked');
+  const ids = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+  console.log('Checkboxes marcados:', ids);
+
+  if (ids.length === 0) {
+    alert('Debes seleccionar al menos una imagen para eliminar.');
+    return;
+  }
+
+  try {
+    const res = await fetch('http://localhost:3000/api/product-img/', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids })
+    });
+
+    const result = await res.json();
+    alert(result.message || 'Imágenes eliminadas');
+    cargarImagenes(); // Refrescar
+  } catch (err) {
+    console.error('Error al eliminar:', err);
+    alert('Ocurrió un error al eliminar imágenes.');
+  }
+}
+  </script>
+</body>
+
+</html>

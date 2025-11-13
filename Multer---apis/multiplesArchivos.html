@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Prueba de Subida de Archivos</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+
+        #fileForm {
+            display: flex;
+            flex-direction: column;
+        }
+
+        #fileInput {
+            margin-bottom: 15px;
+        }
+
+        #submitBtn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        #submitBtn:hover {
+            background-color: #45a049;
+        }
+
+        #responseArea {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f1f1f1;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>📁 Subida de Archivos</h1>
+
+        <form id="fileForm" enctype="multipart/form-data">
+            <input type="file" id="fileInput" name="files" multiple accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx">
+
+            <button type="submit" id="submitBtn">
+                Subir Archivos
+            </button>
+        </form>
+
+        <div id="responseArea"></div>
+    </div>
+
+    <script>
+        document.getElementById('fileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const fileInput = document.getElementById('fileInput');
+            const responseArea = document.getElementById('responseArea');
+
+            // Validar que se hayan seleccionado archivos
+            if (fileInput.files.length === 0) {
+                responseArea.textContent = 'Por favor, selecciona al menos un archivo.';
+                return;
+            }
+
+            // Crear FormData
+            const formData = new FormData();
+
+            // Añadir todos los archivos seleccionados
+            for (let file of fileInput.files) {
+                formData.append('files', file);
+            }
+            
+            try {
+                // Realizar la solicitud de subida
+                const response = await fetch('http://localhost:3000/api/files', {  // Ajusta la URL de tu endpoint
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                // Mostrar respuesta
+                if (response.ok) {
+                    responseArea.innerHTML = `
+✅ Subida Exitosa
+------------------------
+${result.message}
+
+Archivos subidos:
+${result.files.map((file, index) =>
+                        `${index + 1}. ${file.nombre} (Tipo: ${file.tipo})`
+                    ).join('\n')}
+                    `;
+                    responseArea.style.color = 'green';
+                } else {
+                    responseArea.textContent = `❌ Error: ${result.message}`;
+                    responseArea.style.color = 'red';
+                }
+
+            } catch (error) {
+                responseArea.textContent = `❌ Error de conexión: ${error.message}`;
+                responseArea.style.color = 'red';
+            }
+        });
+    </script>
+</body>
+
+</html>

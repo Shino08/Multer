@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Subir Imágenes del Producto</title>
+</head>
+<body>
+  <h1>📤 Subir Imágenes Múltiples a un Producto</h1>
+
+  <form action="http://localhost:3000/api/product-img" method="POST" enctype="multipart/form-data">
+    <label for="product_id">ID del Producto:</label><br />
+    <input type="number" name="product_id" required /><br /><br />
+
+    <label for="created_by">ID del Usuario (creador):</label><br />
+    <input type="number" name="created_by" /><br /><br />
+
+    <label for="image_url">Seleccionar Imágenes:</label><br />
+    <input type="file" name="image_url" accept="image/*" multiple required /><br /><br />
+
+    <button type="submit">Subir Imágenes</button>
+  </form>
+</body>
+</html>

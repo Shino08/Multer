@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prueba de Subida de Imágenes</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+    .upload-container { border: 2px dashed #ccc; padding: 20px; text-align: center; margin-bottom: 20px; }
+    .preview-container { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .preview-item { width: 150px; border: 1px solid #ddd; padding: 5px; }
+    .preview-img { max-width: 100%; max-height: 100px; }
+    .progress-bar { height: 20px; background-color: #f0f0f0; margin-top: 10px; border-radius: 4px; overflow: hidden; }
+    .progress { height: 100%; background-color: #4CAF50; width: 0%; }
+    .error { color: red; } .success { color: green; }
+  </style>
+</head>
+<body>
+  <h1>Prueba de Subida de Múltiples Imágenes</h1>
+  
+  <div class="upload-container">
+    <form id="uploadForm" enctype="multipart/form-data">
+      <input type="file" id="imageInput" name="images" multiple accept="image/*">
+      <br><br>
+      <button type="submit">Subir Imágenes</button>
+    </form>
+    <div class="progress-bar">
+      <div class="progress" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div id="message"></div>
+  
+  <h2>Vista Previa</h2>
+  <div class="preview-container" id="previewContainer"></div>
+  
+  <h2>Imágenes Subidas</h2>
+  <button id="refreshBtn">Actualizar Lista</button>
+  <div class="preview-container" id="uploadedImages"></div>
+
+  <script>
+    // Mostrar vista previa
+    document.getElementById('imageInput').addEventListener('change', function(e) {
+      const previewContainer = document.getElementById('previewContainer');
+      previewContainer.innerHTML = '';
+      
+      Array.from(this.files).forEach(file => {
+        if (!file.type.match('image.*')) return;
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const previewItem = document.createElement('div');
+          previewItem.className = 'preview-item';
+          previewItem.innerHTML = `
+            <img src="${e.target.result}" class="preview-img">
+            <div>${file.name}</div>
+            <div>${(file.size / 1024).toFixed(2)} KB</div>
+          `;
+          previewContainer.appendChild(previewItem);
+        }
+        reader.readAsDataURL(file);
+      });
+    });
+
+    // Manejar el envío del formulario
+    document.getElementById('uploadForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const files = document.getElementById('imageInput').files;
+      const messageDiv = document.getElementById('message');
+      
+      if (files.length === 0) {
+        messageDiv.innerHTML = '<p class="error">No se seleccionaron imágenes</p>';
+        return;
+      }
+      
+      const formData = new FormData();
+      Array.from(files).forEach(file => {
+        formData.append('images', file);
+      });
+      
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', 'http://localhost:3000/upload', true);
+      
+      xhr.upload.onprogress = function(e) {
+        if (e.lengthComputable) {
+          const percentComplete = (e.loaded / e.total) * 100;
+          document.getElementById('progressBar').style.width = percentComplete + '%';
+        }
+      };
+      
+      xhr.onload = function() {
+        const progressBar = document.getElementById('progressBar');
+        progressBar.style.width = '0%';
+        
+        try {
+          const response = JSON.parse(xhr.responseText);
+          if (xhr.status === 200) {
+            messageDiv.innerHTML = `<p class="success">${response.message} (${response.count} imágenes)</p>`;
+            loadUploadedImages();
+          } else {
+            messageDiv.innerHTML = `<p class="error">${response.error || 'Error desconocido'}</p>`;
+          }
+        } catch (error) {
+          messageDiv.innerHTML = `<p class="error">Error al procesar respuesta</p>`;
+        }
+      };
+      
+      xhr.onerror = function() {
+        messageDiv.innerHTML = '<p class="error">Error de conexión</p>';
+      };
+      
+      xhr.send(formData);
+    });
+
+    // Cargar imágenes subidas
+    function loadUploadedImages() {
+      fetch('http://localhost:3000/images')
+        .then(response => {
+          if (!response.ok) throw new Error('Error en la respuesta');
+          return response.json();
+        })
+        .then(data => {
+          const container = document.getElementById('uploadedImages');
+          container.innerHTML = '';
+          
+          data.images.forEach(img => {
+            const imgElement = document.createElement('div');
+            imgElement.className = 'preview-item';
+            imgElement.innerHTML = `
+              <img src="${img.url}" class="preview-img" onerror="this.src='https://placehold.co/150?text=Imagen+no+disponible'">
+              <div>${img.filename}</div>
+            `;
+            container.appendChild(imgElement);
+          });
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          document.getElementById('uploadedImages').innerHTML = '<p>Error al cargar imágenes</p>';
+        });
+    }
+
+    // Botón para actualizar
+    document.getElementById('refreshBtn').addEventListener('click', loadUploadedImages);
+    
+    // Cargar al inicio
+    loadUploadedImages();
+  </script>
+</body>
+</html>
